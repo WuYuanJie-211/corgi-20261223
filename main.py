@@ -144,6 +144,24 @@ def bezier(p0, p1, p2, p3, n=60):
     return pts
 
 
+def smooth_closed(points, per=10):
+    """Closed Catmull-Rom spline through points: smooth rounded outline."""
+    pts = []
+    n = len(points)
+    for i in range(n):
+        p0, p1 = points[(i - 1) % n], points[i]
+        p2, p3 = points[(i + 1) % n], points[(i + 2) % n]
+        for j in range(per):
+            t = j / per
+            t2, t3 = t * t, t * t * t
+            pts.append(tuple(
+                0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t
+                       + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2
+                       + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)
+                for k in (0, 1)))
+    return pts
+
+
 def arc(cx, cy, r, a0, a1, width, color, alpha=1.0):
     n = max(8, int(abs(a1 - a0) * r / 3))
     pts = [(cx + r * math.cos(a0 + (a1 - a0) * i / n),
@@ -237,41 +255,23 @@ def draw_window():
     circle(ex, ey, er, (52, 140, 235))
     circle(ex - 40, ey - 46, er - 34, (84, 168, 248), 0.8)
     clip = (ex, ey, er)
-    # continents: varied irregular landmasses at diagonal orientations —
-    # one large mass upper-left, one medium lower-right, small islands,
-    # mixed green and tan, smooth coasts. Never matching vertical strips.
-    land = [
-        # large continent, upper-left, elongated NW-SE diagonal
-        ([(612, 318), (640, 278), (690, 262), (738, 282), (730, 312),
-          (762, 330), (738, 362), (700, 358), (688, 392), (648, 388),
-          (640, 356), (606, 350)],
-         [(655, 300), (700, 288), (725, 312), (695, 335), (660, 330)]),
-        # medium continent, lower-right, elongated NE-SW diagonal
-        ([(768, 438), (812, 414), (862, 428), (884, 466), (852, 492),
-          (862, 524), (812, 540), (778, 516), (748, 528), (742, 482),
-          (758, 462)],
-         [(795, 455), (835, 448), (850, 478), (815, 498), (790, 482)]),
-    ]
-    for pts, tan in land:
-        polygon(pts, (62, 168, 88))
-        for (vx, vy) in pts:
-            circle(vx, vy, 14, (62, 168, 88))   # soften the coastline
-        cxm = sum(p[0] for p in pts) / len(pts)
-        cym = sum(p[1] for p in pts) / len(pts)
-        inner = [(cxm + (x - cxm) * 0.66, cym + (y - cym) * 0.66) for (x, y) in pts]
-        polygon(inner, (104, 202, 112))
-        polygon(tan, (216, 192, 118))           # dry tan interior
-        for (vx, vy) in tan:
-            circle(vx, vy, 10, (216, 192, 118))
-    # small islands scattered at varied angles
-    for (ix, iy, irx, iry, irot, icol) in [
-            (842, 328, 30, 17, -25, (62, 168, 88)),
-            (652, 452, 34, 19, 20, (216, 192, 118)),
-            (714, 514, 26, 14, -15, (62, 168, 88)),
-            (604, 412, 20, 12, 30, (104, 202, 112))]:
-        rot_ellipse(ix, iy, irx, iry, irot, icol)
-        rot_ellipse(ix - 4, iy - 3, irx * 0.55, iry * 0.55, irot,
-                    (140, 220, 130) if icol != (216, 192, 118) else (232, 212, 150))
+    # continents: three smooth solid landmasses, one flat green tone each,
+    # clean rounded coasts (closed spline, no bumps, no inner patches)
+    for pts, col in [
+            # large continent, upper-left/centre
+            ([(602, 338), (628, 284), (688, 258), (752, 274), (788, 318),
+              (756, 356), (764, 392), (704, 406), (660, 386), (622, 396),
+              (598, 370)], (62, 175, 95)),
+            # medium continent, lower-right
+            ([(762, 462), (802, 422), (862, 428), (896, 472), (870, 522),
+              (810, 546), (766, 520), (746, 490)], (52, 162, 88)),
+            # smaller continent, lower-left
+            ([(606, 456), (642, 436), (678, 456), (666, 492), (622, 496),
+              (600, 478)], (74, 186, 102))]:
+        polygon(smooth_closed(pts), col)
+    # polar caps, clipped by the planet disc
+    ellipse(ex, ey - er + 12, 96, 34, WHITE, 0.95)
+    ellipse(ex + 6, ey + er - 8, 82, 28, WHITE, 0.9)
     # clouds: soft translucent bands, layered, no hard shard edges
     for (gx, gy, grx, gry, rot) in [
             (680, 352, 92, 20, -10), (800, 340, 84, 18, 6),
@@ -279,7 +279,7 @@ def draw_window():
             (660, 286, 58, 14, -16), (770, 300, 66, 15, 2)]:
         rot_ellipse(gx, gy, grx, gry, rot, WHITE, 0.30)
         rot_ellipse(gx - 8, gy - 5, grx * 0.72, gry * 0.7, rot, WHITE, 0.32)
-    ellipse(ex - 62, ey - 74, 66, 34, WHITE, 0.35)    # specular sheen
+    ellipse(ex - 62, ey - 74, 66, 34, WHITE, 0.16)    # specular sheen
     clip = (cx, cy, r_in)
     ring(ex, ey, er + 3, 7, (150, 222, 255), 0.8)
     # tiny satellite, top-right of the glass where nothing covers it
@@ -322,11 +322,6 @@ def draw_corgi():
     rot_ellipse(360, 628, 196, 158, -22, SUIT_SH)
     rot_ellipse(356, 622, 190, 152, -22, SUIT)
     rot_ellipse(332, 682, 128, 100, -22, FUR_CREAM)    # belly panel
-    # proper short corgi tail, clearly attached at the rear (left) hip,
-    # drawn over the suit edge so the attachment reads
-    rot_ellipse(188, 690, 46, 32, -38, ORANGE_D)
-    rot_ellipse(186, 688, 42, 28, -38, ORANGE)
-    rot_ellipse(160, 668, 23, 16, -38, FUR_CREAM)
     # suit trim + wrinkles
     arc(360, 628, 150, math.radians(18), math.radians(96), 15, ORANGE, 0.9)
     stroke(bezier((238, 596), (286, 622), (300, 660), (282, 706)), 7, SUIT_SH)
@@ -469,33 +464,52 @@ def draw_ramen():
     stroke(arm, 68, (122, 152, 165))
     stroke(arm, 56, SUIT)
     arc(548, 538, 30, math.radians(-70), math.radians(80), 10, ORANGE, 0.9)
-    # chopsticks angled steeply and distinctly from the noodle arc: back
-    # ends up past the paw, both sticks passing through the paw, tips
-    # down into the soup
-    stroke([(518, 428), (600, 518), (702, 614)], 14, (140, 88, 46))
-    stroke([(562, 416), (612, 532), (742, 602)], 14, (176, 116, 64))
-    # the paw itself wrapped over both sticks, toe beans on top, sitting
-    # clear below the noodle arc so it is never buried in the knot
-    circle(606, 525, 36, ORANGE)
-    circle(606, 527, 23, FUR_CREAM)
-    for (fx, fy) in [(585, 502), (606, 495), (627, 502)]:
-        circle(fx, fy, 8.5, PINK)
-    # main noodle: one taut strand arcing cup -> chopsticks -> INSIDE the
-    # open mouth, its end tucked behind the lower lip/tongue edge below
-    strand = bezier((712, 606), (640, 462), (492, 428), (380, 486))
-    stroke(strand, 19, GOLD_D)
-    stroke(strand, 12, GOLD)
-    stroke([(x - 2, y - 3) for (x, y) in strand], 4.5, (255, 232, 160))
+    # paw palm first, then both chopsticks passing through the paw centre
+    # (606, 525), fanning to two tips in the soup at clearly separate spots
+    circle(606, 525, 37, ORANGE)
+    circle(606, 536, 24, FUR_CREAM)
+    stroke([(557, 432), (606, 525), (655, 618)], 14, (140, 88, 46))
+    stroke([(512, 420), (606, 525), (700, 630)], 14, (176, 116, 64))
+    # fingers/toes wrap OVER the sticks: elongated finger bumps drawn in
+    # front of both sticks, pink pads on top
+    for (fx, fy, rot) in [(586, 508, 28), (610, 500, 12), (634, 512, -6),
+                          (592, 548, 30), (618, 552, 14)]:
+        rot_ellipse(fx, fy, 14, 23, rot, ORANGE_D)
+        rot_ellipse(fx, fy, 12, 21, rot, ORANGE)
+        circle(fx, fy - 6, 6.5, PINK)
+    # main noodle: soft strand, thicker at the cup and tapering toward the
+    # mouth, one gentle wobble along its length and a sagging droop just
+    # before it rises INSIDE the open mouth. Its soup entry (765, 638) is
+    # well clear of both chopstick tips (655, 618) and (700, 630).
+    rot_ellipse(765, 638, 25, 8, -10, GOLD_D)
+    rot_ellipse(765, 638, 17, 5, -10, (252, 200, 106))
+    strand = bezier((765, 638), (724, 508), (656, 452), (578, 460))
+    strand += bezier((578, 460), (512, 466), (472, 492), (438, 514))[1:]
+    strand += bezier((438, 514), (416, 526), (398, 506), (380, 488))[1:]
+    strand = [(x, y + 6 * math.sin(i * 0.16) * (1 - i / len(strand)))
+              for i, (x, y) in enumerate(strand)]
+    for i in range(len(strand) - 1):
+        t = i / (len(strand) - 2)
+        stroke([strand[i], strand[i + 1]], 20 - 9 * t, GOLD_D)
+    for i in range(len(strand) - 1):
+        t = i / (len(strand) - 2)
+        stroke([strand[i], strand[i + 1]], 13 - 6 * t, GOLD)
+    for i in range(len(strand) - 1):
+        t = i / (len(strand) - 2)
+        stroke([(strand[i][0] - 2, strand[i][1] - 3),
+                (strand[i + 1][0] - 2, strand[i + 1][1] - 3)],
+               4.5 - 2 * t, (255, 232, 160))
     # lower lip + tongue redrawn over the strand end: the noodle visibly
     # enters the mouth and disappears behind the tongue, not beside it
     ellipse(365, 502, 38, 18, (140, 44, 52))
     ellipse(365, 498, 28, 15, (250, 120, 140))
     stroke(bezier((365, 506), (360, 526), (344, 534), (330, 528)), 8, (240, 96, 124))
-    # escaping strand: thinner than the main strand, wavy, routed up the
-    # right side clear of the red packet at top, ending in a free tapered
-    # curl in the air — no closed loop or hook
-    esc = bezier((832, 602), (902, 548), (868, 472), (918, 414))
-    esc += bezier((918, 414), (946, 384), (928, 350), (896, 358))[1:]
+    # escaping strand: thinner than the main strand, an OPEN wave with
+    # loose bends up the right side, ending in a free tapered tip pointing
+    # outward (north-east) — no closed hook or curl-back at the end
+    esc = bezier((832, 602), (888, 562), (852, 512), (894, 472))
+    esc += bezier((894, 472), (932, 436), (884, 402), (914, 362))[1:]
+    esc += bezier((914, 362), (934, 336), (954, 326), (974, 320))[1:]
     for i in range(len(esc) - 1):
         t = i / (len(esc) - 2)
         stroke([esc[i], esc[i + 1]], 9 - 5.5 * t, GOLD_D)
