@@ -202,10 +202,12 @@ def draw_cabin():
     stroke([(88, 118), (152, 108)], 6, ORANGE_D, 0.8)
     stroke([(90, 142), (146, 133)], 6, ORANGE_D, 0.8)
     stroke([(92, 166), (130, 159)], 6, ORANGE_D, 0.8)
-    # drifting spoon, left
-    stroke(bezier((96, 560), (120, 620), (104, 680), (132, 730)), 13, (176, 190, 198))
-    rot_ellipse(92, 536, 30, 42, -18, (205, 218, 226))
-    rot_ellipse(92, 536, 19, 30, -18, (160, 178, 190))
+    # spoon drifting free at lower-left, clearly unheld, tilted in zero-g
+    stroke(bezier((78, 636), (104, 684), (128, 716), (164, 744)), 12, (150, 168, 180))
+    stroke(bezier((78, 636), (104, 684), (128, 716), (164, 744)), 7, (205, 220, 228))
+    rot_ellipse(66, 606, 27, 40, -32, (150, 168, 180))
+    rot_ellipse(66, 606, 23, 35, -32, (218, 230, 236))
+    rot_ellipse(66, 606, 14, 24, -32, (168, 188, 200))
     # sauce packet drifting top centre
     polygon([(428, 66), (504, 48), (520, 122), (444, 140)], RED)
     polygon([(428, 66), (504, 48), (510, 78), (436, 96)], (255, 120, 92))
@@ -216,9 +218,9 @@ def draw_cabin():
 def draw_window():
     global clip
     cx, cy, r_out, r_in = 712, 330, 248, 212
-    circle(cx, cy, r_out + 14, TEAL_D, 0.35)          # soft halo shadow
+    circle(cx, cy, r_out + 10, (16, 72, 84))          # dark outer rim vs cream wall
     circle(cx, cy, r_out, (240, 244, 244))            # rim
-    circle(cx, cy, r_out - 16, TEAL)
+    circle(cx, cy, r_out - 14, TEAL)
     circle(cx, cy, r_in + 6, TEAL_D)
     # space inside
     clip = (cx, cy, r_in)
@@ -241,20 +243,34 @@ def draw_window():
     circle(ex, ey, er, (52, 140, 235))
     circle(ex - 40, ey - 46, er - 34, (84, 168, 248), 0.8)
     clip = (ex, ey, er)
-    # continents: clustered blobs so the landmasses read irregular, not oval
+    # continents: irregular jagged landmass polygons, not chains of ovals
+    land = [
+        # Americas-like mass, left
+        [(612, 322), (648, 288), (696, 282), (726, 306), (708, 332), (730, 352),
+         (700, 374), (712, 404), (686, 430), (694, 472), (664, 502), (640, 470),
+         (618, 486), (606, 440), (628, 410), (600, 378), (622, 348)],
+        # Eurasia/Africa-like mass, right
+        [(782, 292), (830, 272), (878, 296), (892, 330), (856, 344), (876, 378),
+         (848, 404), (862, 448), (826, 486), (792, 462), (770, 492), (744, 452),
+         (768, 420), (742, 386), (772, 356), (752, 322)],
+        # southern island arc
+        [(648, 516), (700, 500), (756, 512), (800, 532), (742, 548), (676, 542)],
+    ]
+    for pts in land:
+        polygon(pts, (62, 168, 88))
+        for (vx, vy) in pts[::2]:
+            circle(vx, vy, 15, (62, 168, 88))   # soften the coastline
+        cxm = sum(p[0] for p in pts) / len(pts)
+        cym = sum(p[1] for p in pts) / len(pts)
+        inner = [(cxm + (x - cxm) * 0.68, cym + (y - cym) * 0.68) for (x, y) in pts]
+        polygon(inner, (104, 202, 112))
+    # clouds: soft translucent bands, layered, no hard shard edges
     for (gx, gy, grx, gry, rot) in [
-            (656, 316, 62, 38, -24), (700, 344, 40, 30, 10), (688, 404, 38, 58, 18),
-            (716, 452, 30, 34, -8), (812, 298, 52, 34, 14), (852, 336, 34, 28, -20),
-            (838, 410, 44, 54, -12), (800, 462, 36, 30, 16), (742, 498, 58, 28, 6),
-            (622, 446, 34, 26, 30), (640, 486, 26, 20, -14)]:
-        rot_ellipse(gx, gy, grx, gry, rot, (74, 184, 96))
-        rot_ellipse(gx - 7, gy - 7, grx * 0.6, gry * 0.58, rot, (112, 210, 118))
-    # cloud swirls: slim curved streaks, translucent
-    for (gx, gy, grx, gry, rot) in [
-            (676, 362, 74, 12, -16), (788, 356, 66, 11, 10),
-            (716, 452, 78, 12, -6), (820, 474, 50, 10, 18),
-            (654, 288, 46, 9, -22), (756, 306, 52, 10, 4)]:
-        rot_ellipse(gx, gy, grx, gry, rot, WHITE, 0.72)
+            (680, 352, 92, 20, -10), (800, 340, 84, 18, 6),
+            (720, 448, 96, 20, -4), (836, 472, 62, 16, 12),
+            (660, 286, 58, 14, -16), (770, 300, 66, 15, 2)]:
+        rot_ellipse(gx, gy, grx, gry, rot, WHITE, 0.30)
+        rot_ellipse(gx - 8, gy - 5, grx * 0.72, gry * 0.7, rot, WHITE, 0.32)
     ellipse(ex - 62, ey - 74, 66, 34, WHITE, 0.35)    # specular sheen
     clip = (cx, cy, r_in)
     ring(ex, ey, er + 3, 7, (150, 222, 255), 0.8)
@@ -275,27 +291,31 @@ def draw_window():
 
 
 def draw_corgi():
-    # soft shadow blob on the wall/floor behind
-    ellipse(360, 872, 250, 46, TEAL_D, 0.28)
-    # backpack hint
-    rounded_rect(478, 520, 118, 220, 34, (196, 210, 218))
-    rounded_rect(496, 546, 82, 70, 16, TEAL)
-    circle(537, 660, 17, RED)
-    circle(537, 706, 12, GOLD)
+    # only a very faint ambient blob far below: nothing is grounded
+    ellipse(370, 952, 210, 26, TEAL_D, 0.10)
+    # life-support backpack peeking behind the right shoulder
+    rounded_rect(512, 398, 132, 232, 36, (80, 112, 126))
+    rounded_rect(520, 406, 116, 216, 30, (176, 198, 208))
+    rounded_rect(536, 424, 36, 140, 16, TEAL)
+    rounded_rect(584, 424, 36, 140, 16, (120, 170, 182))
+    circle(554, 592, 14, RED)
+    circle(602, 592, 14, GOLD)
     # tail stub
     rot_ellipse(168, 690, 52, 36, -30, ORANGE)
     rot_ellipse(150, 676, 30, 20, -30, FUR_CREAM)
-    # hind legs kicking (suit legs + boots)
-    stroke(bezier((300, 740), (250, 800), (214, 822), (178, 858)), 62, SUIT)
-    stroke(bezier((300, 740), (250, 800), (214, 822), (178, 858)), 62, SUIT_SH, 0.0)
+    # hind legs kicking (dark suit outline first, then white)
+    stroke(bezier((300, 740), (250, 800), (214, 822), (178, 858)), 72, (122, 152, 165))
+    stroke(bezier((300, 740), (250, 800), (214, 822), (178, 858)), 60, SUIT)
     rot_ellipse(162, 872, 52, 34, 28, ORANGE)          # boot
     rot_ellipse(146, 884, 40, 20, 28, ORANGE_D)
-    stroke(bezier((452, 752), (492, 812), (488, 850), (520, 892)), 62, SUIT)
+    stroke(bezier((452, 752), (492, 812), (488, 850), (520, 892)), 72, (122, 152, 165))
+    stroke(bezier((452, 752), (492, 812), (488, 850), (520, 892)), 60, SUIT)
     rot_ellipse(538, 900, 52, 34, -24, ORANGE)
     rot_ellipse(556, 912, 40, 20, -24, ORANGE_D)
     # body in the tiny suit, tilted as it floats
-    rot_ellipse(368, 640, 196, 158, -14, SUIT_SH)
-    rot_ellipse(360, 628, 196, 158, -14, SUIT)
+    rot_ellipse(362, 632, 202, 164, -14, (110, 142, 156))   # dark outline vs pale wall
+    rot_ellipse(360, 628, 196, 158, -14, SUIT_SH)
+    rot_ellipse(356, 622, 190, 152, -14, SUIT)
     rot_ellipse(338, 676, 128, 100, -14, FUR_CREAM)    # belly panel
     # suit trim + wrinkles
     arc(360, 628, 150, math.radians(18), math.radians(96), 15, ORANGE, 0.9)
@@ -314,17 +334,24 @@ def draw_corgi():
     circle(252, 656, 23, (255, 214, 92))
     circle(244, 650, 9, TEAL)
     arc(252, 660, 14, math.radians(200), math.radians(340), 5, ORANGE_D)
+    # hose from backpack curving round to the chest panel
+    hose = bezier((586, 424), (640, 512), (552, 612), (436, 588))
+    stroke(hose, 24, ORANGE_D)
+    stroke(hose, 15, (255, 176, 92))
+    for i in range(4, len(hose) - 4, 7):
+        circle(hose[i][0], hose[i][1], 8, ORANGE, 0.6)
     # left arm paddling
-    stroke(bezier((238, 580), (168, 560), (128, 512), (112, 452)), 56, SUIT)
+    stroke(bezier((238, 580), (168, 560), (128, 512), (112, 452)), 66, (122, 152, 165))
+    stroke(bezier((238, 580), (168, 560), (128, 512), (112, 452)), 54, SUIT)
     circle(108, 438, 38, ORANGE)                       # paw
     circle(108, 438, 24, FUR_CREAM)
     for (tx, ty) in [(88, 420), (108, 412), (128, 420)]:
         circle(tx, ty, 9, PINK)
     # ears (inside the helmet)
-    polygon([(238, 300), (258, 192), (338, 238)], ORANGE)
-    polygon([(262, 282), (276, 220), (322, 246)], PINK)
-    polygon([(492, 300), (472, 192), (392, 238)], ORANGE)
-    polygon([(468, 282), (454, 220), (408, 246)], PINK)
+    polygon([(242, 302), (266, 210), (338, 244)], ORANGE)
+    polygon([(266, 284), (282, 234), (322, 252)], PINK)
+    polygon([(488, 302), (464, 210), (392, 244)], ORANGE)
+    polygon([(464, 284), (448, 234), (408, 252)], PINK)
     # head
     ellipse(365, 372, 152, 132, ORANGE)
     ellipse(365, 340, 152, 104, (244, 156, 70))
@@ -349,81 +376,117 @@ def draw_corgi():
     ellipse(365, 478, 46, 34, (140, 44, 52))
     ellipse(365, 494, 32, 20, (250, 120, 140))
     stroke(bezier((365, 500), (360, 522), (344, 530), (330, 524)), 8, (240, 96, 124))
-    # helmet bubble over the head
-    circle(365, 360, 196, (170, 225, 245), 0.16)
-    ring(365, 360, 196, 13, (240, 248, 250), 0.95)
-    ring(365, 360, 184, 5, TEAL_L, 0.8)
-    arc(365, 360, 168, math.radians(128), math.radians(196), 22, WHITE, 0.5)
-    arc(365, 360, 168, math.radians(300), math.radians(338), 13, WHITE, 0.35)
+    # helmet with visor OPEN on the cup side: glass arcs wrap back/top/bottom,
+    # the front sector (toward the ramen) is open so the noodle reaches the mouth
+    pie = [(365, 360)] + [(365 + 196 * math.cos(math.radians(95 + 190 * i / 40)),
+                           360 + 196 * math.sin(math.radians(95 + 190 * i / 40)))
+                          for i in range(41)]
+    polygon(pie, (170, 225, 245), 0.10)
+    arc(365, 360, 204, math.radians(95), math.radians(285), 5, TEAL_D, 0.6)
+    arc(365, 360, 196, math.radians(95), math.radians(285), 16, (240, 248, 250), 0.98)
+    arc(365, 360, 184, math.radians(95), math.radians(285), 6, TEAL_L, 0.9)
+    arc(365, 360, 166, math.radians(140), math.radians(205), 22, WHITE, 0.5)
+    arc(365, 360, 166, math.radians(240), math.radians(272), 13, WHITE, 0.35)
+    # hinge knobs at the two ends of the open visor
+    for deg in (95, 285):
+        hx = 365 + 196 * math.cos(math.radians(deg))
+        hy = 360 + 196 * math.sin(math.radians(deg))
+        circle(hx, hy, 17, TEAL_D)
+        circle(hx, hy, 10, TEAL_L)
+        circle(hx - 3, hy - 3, 3.5, WHITE, 0.9)
     # helmet collar: a slim ring tucked under the chin, clear of the mouth
     rot_ellipse(365, 552, 88, 20, 0, TEAL)
     rot_ellipse(365, 547, 88, 16, 0, TEAL_L)
 
 
 def draw_ramen():
-    # right arm reaching to the cup (drawn before cup so paw tucks behind rim)
-    stroke(bezier((500, 620), (566, 648), (606, 676), (642, 716)), 56, SUIT)
-    # cup body, big in the right foreground
-    polygon([(618, 700), (918, 700), (878, 972), (658, 972)], (255, 250, 240))
-    polygon([(618, 700), (918, 700), (906, 788), (630, 788)], RED)
-    polygon([(630, 788), (906, 788), (898, 844), (638, 844)], (255, 170, 60))
-    polygon([(638, 844), (898, 844), (878, 972), (658, 972)], (255, 246, 228))
+    # cup floats tilted in zero-g: every cup point rotated -10 deg and lifted
+    ca, sa = math.cos(math.radians(-10)), math.sin(math.radians(-10))
+
+    def rp(x, y):
+        dx, dy = x - 768, y - 800
+        return (768 + dx * ca - dy * sa, 745 + dx * sa + dy * ca)
+
+    def rpoly(pts, color, alpha=1.0):
+        polygon([rp(x, y) for (x, y) in pts], color, alpha)
+
+    # cup body, big in the right foreground, base well clear of the floor
+    rpoly([(618, 700), (918, 700), (878, 972), (658, 972)], (255, 250, 240))
+    rpoly([(618, 700), (918, 700), (906, 788), (630, 788)], RED)
+    rpoly([(630, 788), (906, 788), (898, 844), (638, 844)], (255, 170, 60))
+    rpoly([(638, 844), (898, 844), (878, 972), (658, 972)], (255, 246, 228))
+    rpoly([(850, 700), (918, 700), (878, 972), (822, 972)], TEAL_D, 0.10)
     # label emblem (no words): noodle swirl in a badge
-    circle(768, 906, 40, TEAL)
-    circle(768, 906, 32, (255, 244, 214))
-    arc(768, 906, 20, 0, math.radians(300), 8, GOLD_D)
-    arc(768, 906, 10, math.radians(120), math.radians(460), 7, ORANGE)
-    # cup shading + rim + broth surface
-    polygon([(618, 700), (676, 700), (690, 972), (658, 972)], (0, 0, 0), 0.0)
-    ellipse(768, 700, 156, 44, (255, 255, 255))
-    ellipse(768, 700, 140, 36, (246, 176, 84))
-    ellipse(768, 698, 124, 30, (252, 200, 106))
+    exx, eyy = rp(768, 906)
+    circle(exx, eyy, 40, TEAL)
+    circle(exx, eyy, 32, (255, 244, 214))
+    arc(exx, eyy, 20, 0, math.radians(300), 8, GOLD_D)
+    arc(exx, eyy, 10, math.radians(120), math.radians(460), 7, ORANGE)
+    # rim + broth surface, tilted with the cup
+    bx, by = rp(768, 700)
+    rot_ellipse(bx, by, 156, 44, -10, (255, 255, 255))
+    rot_ellipse(bx, by, 140, 36, -10, (246, 176, 84))
+    rot_ellipse(bx, by - 2, 124, 30, -10, (252, 200, 106))
     # noodle squiggles on the surface + toppings
     for (sx, sy, ln) in [(676, 694, 70), (716, 712, 96), (780, 690, 78), (700, 682, 60)]:
-        pts = [(sx + ln * i / 24, sy + 6 * math.sin(i * 1.4)) for i in range(25)]
+        pts = [rp(sx + ln * i / 24, sy + 6 * math.sin(i * 1.4)) for i in range(25)]
         stroke(pts, 8, GOLD)
-    circle(700, 706, 17, (255, 255, 255))              # egg
-    circle(700, 706, 9, (255, 170, 40))
-    circle(842, 700, 15, (120, 200, 110))              # greens
-    circle(826, 714, 11, (92, 180, 92))
-    rot_ellipse(792, 714, 26, 12, -14, PINK)           # narutomaki-ish slice
-    circle(792, 714, 6, RED)
-    # paw steadying the cup
-    circle(640, 742, 40, ORANGE)
-    circle(640, 742, 25, FUR_CREAM)
-    for (tx, ty) in [(618, 722), (640, 714), (662, 722)]:
-        circle(tx, ty, 9, PINK)
-    # steam curls
-    for (sx, ph) in [(700, 0.0), (768, 1.6), (836, 3.1)]:
-        pts = [(sx + 22 * math.sin(ph + i * 0.32), 664 - i * 7.5) for i in range(22)]
-        stroke(pts, 13, WHITE, 0.55)
-    # chopsticks from a second paw grip to the cup
-    stroke([(560, 560), (742, 676)], 13, (150, 96, 52))
-    stroke([(584, 540), (772, 664)], 13, (176, 116, 64))
-    circle(566, 552, 36, ORANGE)                       # gripping paw
-    circle(566, 552, 22, FUR_CREAM)
-    # the escaping noodle: spiral from cup up to the mouth
-    pts = []
-    for i in range(121):
-        t = i / 120
-        # spine from cup (742,676) to mouth (392,470), bulging upward
-        x = 742 + (388 - 742) * t
-        y = 676 + (476 - 676) * t - 150 * math.sin(math.pi * t)
-        # zero-gravity spiral wobble, widest mid-flight
-        amp = 42 * math.sin(math.pi * t)
-        x += amp * math.cos(t * math.pi * 4.4)
-        y += amp * 0.72 * math.sin(t * math.pi * 4.4)
-        pts.append((x, y))
-    stroke(pts, 21, GOLD_D)
-    stroke(pts, 14, GOLD)
-    stroke([(x - 2, y - 3) for (x, y) in pts], 5, (255, 232, 160))
-    # stray noodle loop drifting away + droplets
-    loop = [(140 + 44 * math.cos(a), 318 + 34 * math.sin(a) + 8 * math.sin(2 * a))
-            for a in [i * math.pi / 28 for i in range(57)]]
-    stroke(loop, 13, GOLD_D)
-    stroke(loop, 8, GOLD)
-    for (dx, dy, dr) in [(612, 430, 13), (660, 500, 10), (520, 392, 9),
-                         (700, 590, 11), (470, 330, 8), (238, 430, 9)]:
+    gx, gy = rp(700, 706)
+    circle(gx, gy, 17, (255, 255, 255))                # egg
+    circle(gx, gy, 9, (255, 170, 40))
+    gx, gy = rp(842, 700)
+    circle(gx, gy, 15, (120, 200, 110))                # greens
+    gx, gy = rp(826, 714)
+    circle(gx, gy, 11, (92, 180, 92))
+    gx, gy = rp(792, 714)
+    rot_ellipse(gx, gy, 26, 12, -24, PINK)             # narutomaki-ish slice
+    circle(gx, gy, 6, RED)
+    # steam: curling wisps drifting sideways, clear of the porthole rim
+    for (p0, p1, p2, p3) in [
+            ((672, 648), (652, 600), (706, 578), (752, 548)),
+            ((756, 634), (742, 586), (800, 566), (848, 540)),
+            ((828, 624), (836, 584), (878, 574), (912, 552))]:
+        wisp = bezier(p0, p1, p2, p3)
+        stroke(wisp, 13, WHITE, 0.22)
+        stroke(wisp, 6, WHITE, 0.34)
+    # right front arm in its sleeve, reaching out to grip the chopsticks
+    arm = bezier((486, 606), (548, 600), (578, 582), (606, 566))
+    stroke(arm, 68, (122, 152, 165))
+    stroke(arm, 56, SUIT)
+    arc(560, 590, 30, math.radians(-70), math.radians(80), 10, ORANGE, 0.9)
+    # chopsticks: back ends past the paw, tips down into the broth
+    stroke([(538, 498), (722, 640)], 15, (140, 88, 46))
+    stroke([(556, 534), (760, 650)], 15, (176, 116, 64))
+    # the paw itself wrapped over both sticks, toe beans on top
+    circle(608, 562, 38, ORANGE)
+    circle(608, 564, 24, FUR_CREAM)
+    for (fx, fy) in [(586, 538), (608, 530), (630, 538)]:
+        circle(fx, fy, 9, PINK)
+    # main noodle: one taut strand, cup to mouth, ending AT the mouth,
+    # clear of cheek, nose and tongue, through the open visor sector
+    strand = bezier((724, 642), (648, 524), (524, 452), (404, 480))
+    stroke(strand, 19, GOLD_D)
+    stroke(strand, 12, GOLD)
+    stroke([(x - 2, y - 3) for (x, y) in strand], 4.5, (255, 232, 160))
+    # second strand escapes and curls up around the outside of the helmet
+    esc = bezier((788, 630), (712, 538), (626, 488), (556, 452))
+    esc += [(365 + 214 * math.cos(math.radians(28 - 104 * i / 40)),
+             360 + 214 * math.sin(math.radians(28 - 104 * i / 40)))
+            for i in range(1, 41)]
+    curl = [(392 + 24 * math.cos(math.radians(-76 - 300 * i / 24)),
+             132 + 24 * math.sin(math.radians(-76 - 300 * i / 24)))
+            for i in range(25)]
+    stroke(esc + curl, 12, GOLD_D)
+    stroke(esc + curl, 7.5, GOLD)
+    # stray toppings drifting free + broth droplets
+    rot_ellipse(668, 540, 22, 16, 24, WHITE)           # escaped egg half
+    circle(672, 538, 9, (255, 170, 40))
+    rot_ellipse(614, 446, 21, 12, -30, PINK)           # narutomaki slice
+    arc(614, 446, 7, 0, math.radians(320), 5, RED)
+    circle(706, 492, 12, (120, 200, 110))              # green onion ring
+    circle(706, 492, 6, (214, 244, 200))
+    for (dx, dy, dr) in [(612, 452, 12), (664, 522, 10), (516, 404, 9),
+                         (706, 584, 10), (470, 330, 8), (238, 430, 9)]:
         circle(dx, dy, dr, (255, 206, 110), 0.95)
         circle(dx - dr * 0.35, dy - dr * 0.35, dr * 0.32, WHITE, 0.9)
 
@@ -467,7 +530,10 @@ def render():
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
     with open(path, "wb") as fh:
         fh.write(png)
-    os.chmod(path, 0o644)
+    try:
+        os.chmod(path, 0o644)
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":
